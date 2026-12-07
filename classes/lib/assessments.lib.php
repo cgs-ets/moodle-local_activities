@@ -45,63 +45,73 @@ class assessments_lib {
         return $assessment;
     }
 
-    public static function get_course_cats() {
+    /**
+     * The course categories configured in the 'assessmentcategories' admin setting
+     * (comma-separated category idnumbers). Unknown idnumbers are logged and skipped.
+     *
+     * @return \core_course_category[]
+     */
+    private static function get_assessment_categories() {
         global $DB;
 
-        // Get courses under Senior Academic
+        $value = get_config('local_activities', 'assessmentcategories');
+        if ($value === false) {
+            // Setting never saved: keep the historical default.
+            $value = 'SEN-ACADEMIC';
+        }
+
+        $idnumbers = array_unique(array_filter(array_map('trim', explode(',', $value)), 'strlen'));
+
         $categories = array();
-        $cat = $DB->get_record('course_categories', array('idnumber' => 'SEN-ACADEMIC'));
-        if ($cat) {
-            $cat = \core_course_category::get($cat->id);
-            $cats = $cat->get_children();
-            foreach($cats as $cat) {
-                $categories[] = array(
+        foreach ($idnumbers as $idnumber) {
+            $cat = $DB->get_record('course_categories', array('idnumber' => $idnumber));
+            if (!$cat) {
+                error_log('[local_activities] Assessment course category not found: ' . $idnumber);
+                continue;
+            }
+            $categories[] = \core_course_category::get($cat->id);
+        }
+
+        return $categories;
+    }
+
+    private static function sort_options_by_label($options) {
+        $options = array_values($options);
+        usort($options, function($a, $b) {
+            return strcmp($a['label'], $b['label']);
+        });
+        return $options;
+    }
+
+    public static function get_course_cats() {
+        // Child categories of each configured category, keyed by id to dedupe.
+        $categories = array();
+        foreach (static::get_assessment_categories() as $parent) {
+            foreach ($parent->get_children() as $cat) {
+                $categories[$cat->id] = array(
                     'value' => $cat->id,
                     'label' => $cat->name
                 );
             }
         }
 
-        return $categories;
+        return static::sort_options_by_label($categories);
     }
 
     public static function get_courses() {
-        global $DB;
-
-        // Get courses under Senior Academic
+        // Courses under each configured category (recursive), keyed by id to dedupe
+        // in case one configured category is nested inside another.
         $courses = array();
-        $cat = $DB->get_record('course_categories', array('idnumber' => 'SEN-ACADEMIC'));
-        if ($cat) {
-            $cat = \core_course_category::get($cat->id);
-            $coursesinfo = $cat->get_courses(['recursive'=>true]);
-            foreach($coursesinfo as $courseinfo) {
-                $courses[] = array(
+        foreach (static::get_assessment_categories() as $cat) {
+            foreach ($cat->get_courses(['recursive' => true]) as $courseinfo) {
+                $courses[$courseinfo->id] = array(
                     'value' => $courseinfo->id,
                     'label' => $courseinfo->fullname
                 );
             }
         }
 
-        // Get courses under 2025
-        /*$cat = $DB->get_record('course_categories', array('idnumber' => '2025'));
-        if ($cat) {
-            $cat = \core_course_category::get($cat->id);
-            $coursesinfo = $cat->get_courses(['recursive'=>true]);
-            foreach($coursesinfo as $courseinfo) {
-                $courses[] = array(
-                    'value' => $courseinfo->id,
-                    'label' => $courseinfo->fullname
-                );
-            }
-        }*/
-
-        if ($courses) {
-            usort($courses, function($a, $b) {
-                return strcmp($a['label'], $b['label']);
-            });
-        }
-
-        return $courses;
+        return static::sort_options_by_label($courses);
     }
 
 

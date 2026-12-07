@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { Avatar, Menu, UnstyledButton, Group, Text, Box, Button, Anchor, ActionIcon, Modal, Pill, Loader, Drawer } from '@mantine/core';
+import { Avatar, Menu, UnstyledButton, Group, Text, Box, Button, Anchor, ActionIcon, Modal, Pill, Loader, Drawer, Tooltip } from '@mantine/core';
 import { IconHome2, IconLogout, IconPlus, IconSearch, IconX, IconMenu, IconExternalLink, IconTableExport } from '@tabler/icons-react';
 import { useInterval } from "@mantine/hooks";
 import { useEffect, useState } from "react";
@@ -128,14 +128,17 @@ export function Header() {
             </ActionIcon>
 
             { isCalReviewer() && 
-              <ActionIcon
-                variant="transparent"
-                color="white"
-                className="mr-2"
-                onClick={() => window.open('/local/activities/generate.php?doc=export', '_blank')}
-              >
-                <IconTableExport size={20} />
-              </ActionIcon>
+              <Tooltip label="Export all activities (CSV)" withArrow>
+                <ActionIcon
+                  variant="transparent"
+                  color="white"
+                  className="mr-2"
+                  aria-label="Export all activities (CSV)"
+                  onClick={() => window.open('/local/activities/generate.php?doc=export', '_blank')}
+                >
+                  <IconTableExport size={20} />
+                </ActionIcon>
+              </Tooltip>
             }
 
             <ActionIcon

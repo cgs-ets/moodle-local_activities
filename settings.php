@@ -66,6 +66,14 @@ if ($hassiteconfig) {
         PARAM_EMAIL
     ));
 
+    // Course categories (idnumbers) whose courses are offered on assessments.
+    $settings->add(new admin_setting_configtext(
+        'local_activities/assessmentcategories',
+        'Assessment course categories',
+        'Comma-separated course category idnumbers (e.g. SEN-ACADEMIC,PRI-ACADEMIC). Courses in these categories, including subcategories, are listed on the assessment form.',
+        'SEN-ACADEMIC'
+    ));
+
     // MS Graph API credentials
     $settings->add(new admin_setting_configtext('local_activities/graphclientid', 'Graph API Client ID', '', ''));
     $settings->add(new admin_setting_configtext('local_activities/graphclientsecret', 'Graph API Client Secret', '', ''));
