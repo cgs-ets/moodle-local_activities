@@ -215,7 +215,8 @@ class cron_sync_reconciliation extends \core\task\scheduled_task {
                 WHERE timestart >= ?
                 AND timestart <= ?
                 AND deleted = 0
-                AND (status >= ? OR status = ?)"; // In review or approved
+                AND recurring = 0
+                AND status IN (?, ?)"; // In review or approved
         $params = [$this->startDate, $this->endDate, activities_lib::ACTIVITY_STATUS_INREVIEW, activities_lib::ACTIVITY_STATUS_APPROVED];
         $activities = $DB->get_records_sql($sql, $params);
 
@@ -236,7 +237,7 @@ class cron_sync_reconciliation extends \core\task\scheduled_task {
                 WHERE ao.timestart >= ?
                 AND ao.timestart <= ?
                 AND a.deleted = 0
-                AND (a.status >= ? OR a.status = ?)";
+                AND a.status IN (?, ?)";
         $params = [$this->startDate, $this->endDate, activities_lib::ACTIVITY_STATUS_INREVIEW, activities_lib::ACTIVITY_STATUS_APPROVED];
         $occurrences = $DB->get_records_sql($sql, $params);
 

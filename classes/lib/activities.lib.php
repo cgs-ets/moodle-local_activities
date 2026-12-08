@@ -514,19 +514,14 @@ class activities_lib {
         }
         $recurrence = json_decode($recurrence);
 
-        // Delete the existing occurrences.
-        $DB->delete_records('activities_occurrences', array('activityid' => $activityid));
-
         // Get the dates for the series of activities.
         $recurrences = json_decode(json_encode(recurrence_lib::expand_dates($recurrence, $activity->get('timestart'), $activity->get('timeend'))));
         if (empty($recurrences->dates)) {
+            // No dates: delete the existing occurrences.
+            static::delete_recurring_activities($activityid);
             return;
         }
         $dates = $recurrences->dates;
-
-        if (empty($dates)) {
-            return;
-        }
 
         // Sort dates by start date.
         usort($dates, function($a, $b) {
@@ -542,13 +537,25 @@ class activities_lib {
             );
         }
         
-        foreach ($dates as $occurrence) {
-            $record = new \stdClass();
-            $record->activityid = $activityid;
-            $record->timestart = $occurrence->start;
-            $record->timeend = $occurrence->end;
-            $DB->insert_record('activities_occurrences', $record);
+        // Replace the existing occurrences in one transaction, so the calendar sync
+        // never reads a half-written series.
+        $transaction = $DB->start_delegated_transaction();
+        try {
+            $DB->delete_records('activities_occurrences', array('activityid' => $activityid));
+            foreach ($dates as $occurrence) {
+                $record = new \stdClass();
+                $record->activityid = $activityid;
+                $record->timestart = $occurrence->start;
+                $record->timeend = $occurrence->end;
+                $DB->insert_record('activities_occurrences', $record);
+            }
+            $transaction->allow_commit();
+        } catch (\Exception $e) {
+            $transaction->rollback($e); // Rethrows.
         }
+
+        // Stamp after the commit so the calendar sync picks up the new series.
+        $DB->set_field(static::TABLE, 'timemodified', time(), array('id' => $activityid));
 
         return $newdates;
     }
@@ -556,6 +563,8 @@ class activities_lib {
     public static function delete_recurring_activities($activityid) {
         global $DB;
         $DB->delete_records('activities_occurrences', array('activityid' => $activityid));
+        // Stamp after the delete so the calendar sync picks up the change.
+        $DB->set_field(static::TABLE, 'timemodified', time(), array('id' => $activityid));
     }
 
 

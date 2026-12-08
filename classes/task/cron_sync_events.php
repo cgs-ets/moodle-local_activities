@@ -38,6 +38,13 @@ class cron_sync_events extends \core\task\scheduled_task {
         global $DB, $CFG;
         $config = get_config('local_activities');
 
+        // Remove Outlook events whose occurrence no longer exists.
+        $this->cleanup_orphaned_sync_entries();
+
+        // Anything saved from a minute before this point onwards is synced again next run,
+        // so a save that overlaps this run is never marked as synced with stale data.
+        $syncstamp = time() - 60;
+
         // Get events that have been changed since last sync.
         $this->log_start("Looking for events that require sync (modified after last sync).");
         $events = activities_lib::get_for_cal_sync();
@@ -346,7 +353,7 @@ class cron_sync_events extends \core\task\scheduled_task {
                 }
             }
 
-            $event->timesynclive = time();
+            $event->timesynclive = $syncstamp;
             if ($error) {
                 //$event->timesynclive = -1;
                 //$this->log("There was an error during sync. Going to attempt to resync this again in the next run", 3);
@@ -361,6 +368,61 @@ class cron_sync_events extends \core\task\scheduled_task {
         $this->log_finish("Finished syncing events.");
         //$this->find_and_log_duplicates();
         //$this->cleanup_duplicates();
+    }
+
+    /**
+     * Delete Outlook events that no longer have anything to sync from: entries for an
+     * occurrence that has been deleted (dates changed, single date deleted or detached,
+     * recurrence turned off), and single-event entries for an activity that is now recurring.
+     */
+    private function cleanup_orphaned_sync_entries() {
+        global $DB, $CFG;
+
+        // Only in Prod: on a copy of the prod database these entries point at real Outlook events.
+        if ($CFG->wwwroot != 'https://connect.cgs.act.edu.au') {
+            $this->log("Not in Prod, skipping orphaned calendar sync cleanup", 1);
+            return;
+        }
+
+        $sql = "SELECT cs.*
+                  FROM {activities_cal_sync} cs
+                  JOIN {activities} a ON a.id = cs.activityid
+             LEFT JOIN {activities_occurrences} ao ON ao.id = cs.occurrenceid
+                 WHERE cs.activitytype = 'activity'
+                   AND ((cs.occurrenceid <> 0 AND ao.id IS NULL)
+                     OR (cs.occurrenceid = 0 AND a.recurring = 1))
+              ORDER BY cs.timesynced ASC";
+        // Capped per run. Failures are moved to the back of the queue via timesynced.
+        $orphans = $DB->get_records_sql($sql, [], 0, 100);
+        if (empty($orphans)) {
+            return;
+        }
+
+        $this->log_start("Cleaning up " . count($orphans) . " orphaned calendar sync entries.");
+        foreach ($orphans as $orphan) {
+            if (empty($orphan->externalid)) {
+                // Never made it to Outlook, nothing to delete there.
+                $DB->delete_records('activities_cal_sync', array('id' => $orphan->id));
+                continue;
+            }
+            try {
+                $this->log("Deleting orphaned entry for activity $orphan->activityid (occurrence $orphan->occurrenceid) in calendar $orphan->calendar", 2);
+                graph_lib::deleteEvent($orphan->calendar, $orphan->externalid);
+                $DB->delete_records('activities_cal_sync', array('id' => $orphan->id));
+            } catch (\Exception $e) {
+                if ($e->getCode() == 404) {
+                    // Already gone from Outlook.
+                    $this->log("Entry no longer exists in Outlook, removing from sync table", 3);
+                    $DB->delete_records('activities_cal_sync', array('id' => $orphan->id));
+                } else {
+                    $this->log("Failed to delete orphaned entry: " . $e->getMessage(), 3);
+                    $orphan->status = 3; // Mark as failed to delete.
+                    $orphan->timesynced = time();
+                    $DB->update_record('activities_cal_sync', $orphan);
+                }
+            }
+        }
+        $this->log_finish("Finished cleaning up orphaned calendar sync entries.");
     }
 
     private function make_public_categories($categories) {
