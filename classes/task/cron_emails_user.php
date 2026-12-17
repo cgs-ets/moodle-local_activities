@@ -241,6 +241,10 @@ class cron_emails_user extends \core\task\scheduled_task {
 
         $allusers = array_unique(array_merge($staff, $students, $parents));
 
+        // The manage page is staff only, and other staff can't open an activity until it is in
+        // review, so only the activity's staff get the link and never for a draft.
+        $linkable = $activity->status >= activities_lib::ACTIVITY_STATUS_INREVIEW;
+
         foreach ($allusers as $recipientun) {
             $recipient = \core_user::get_user_by_username($recipientun);
             if (empty($recipient)) {
@@ -252,6 +256,7 @@ class cron_emails_user extends \core\task\scheduled_task {
             $data->recipientname = "$recipient->firstname $recipient->lastname";
             $data->extratext = $email->extratext;
             $data->includepermissions = false;
+            $data->includemanagelink = $linkable && in_array($recipientun, $staff);
             $data->includedetails = in_array('details', $includes);
             $body = $OUTPUT->render_from_template('local_activities/email_message', $data);
             $subject = $activity->activityname;

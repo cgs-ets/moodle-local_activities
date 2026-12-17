@@ -1,7 +1,7 @@
 import { Card, Text, Avatar, Group, Textarea, ActionIcon, Loader, LoadingOverlay, Modal, ScrollArea, Box, Badge, Flex, CloseButton } from '@mantine/core';
 import { IconEye, IconEyeCode, IconFileSearch, IconLiveView, IconMailSearch, IconMessage2Search, IconMessageSearch, IconSearch, IconSend, IconTrash, IconUser, IconView360 } from '@tabler/icons-react';
 import { useFormStore } from '../../../../stores/formStore';
-import { emailStatuses, statuses } from '../../../../utils';
+import { emailStatuses } from '../../../../utils';
 import { useAjax } from '../../../../hooks/useAjax';
 import { useEffect, useState } from 'react';
 import dayjs from 'dayjs';
@@ -17,7 +17,6 @@ type Email = {
 
 export function EmailHistory() {
   const activityid = useFormStore((state) => state.id)
-  const status = useFormStore((state) => state.status)
   const permissionsent = useFormStore((state) => state.permissionsent)
   const [emails, setEmails] = useState<any[]>([])
   const [fetchResponse, fetchError, fetchLoading, fetchAjax, setFetchedData] = useAjax(); // destructure state and fetch function
@@ -58,7 +57,7 @@ export function EmailHistory() {
   }
 
 
-  if (status < statuses.approved || !emails.length) {
+  if (!emails.length) {
     return null
   }
 
