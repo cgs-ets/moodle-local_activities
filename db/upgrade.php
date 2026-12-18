@@ -518,6 +518,17 @@ function xmldb_local_activities_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026052500, 'local', 'activities');
     }
 
+    if ($oldversion < 2026121800) {
+        $table = new xmldb_table('activities');
+
+        $field = new xmldb_field('linksjson', XMLDB_TYPE_TEXT, null, null, null, null, null, 'ext_attendees_processed');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        upgrade_plugin_savepoint(true, 2026121800, 'local', 'activities');
+    }
+
     /*if ($oldversion < 2026022000) {
         $table = new xmldb_table('activities_logs');
         $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);

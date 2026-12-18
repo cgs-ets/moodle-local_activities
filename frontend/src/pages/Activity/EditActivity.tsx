@@ -111,6 +111,7 @@ export function EditActivity() {
       ext_attendees: !!Number(fetchResponse.data.ext_attendees),
       ext_attendees_processed: Number(fetchResponse.data.ext_attendees_processed) || 0,
       categories: JSON.parse(fetchResponse.data.categoriesjson || '[]'),
+      links: JSON.parse(fetchResponse.data.linksjson || '[]'),
       timecreated: Number(fetchResponse.data.timecreated) ? fetchResponse.data.timecreated : dayjs().unix(),
       timemodified: Number(fetchResponse.data.timemodified) ? fetchResponse.data.timemodified : dayjs().unix(),
       timestart: Number(fetchResponse.data.timestart) ? fetchResponse.data.timestart : dayjs().unix(),
@@ -185,6 +186,7 @@ export function EditActivity() {
 
     let formData = JSON.parse(JSON.stringify({...useFormStore.getState()}))
     formData.categoriesjson = JSON.stringify(formData.categories)
+    formData.linksjson = JSON.stringify(formData.links)
     formData.studentlistjson = JSON.stringify(formData.studentlist)
     formData.planningstaffjson = JSON.stringify(formData.planningstaff)
     formData.accompanyingstaffjson = JSON.stringify(formData.accompanyingstaff)

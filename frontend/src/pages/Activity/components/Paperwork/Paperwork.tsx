@@ -1,5 +1,6 @@
 import { Accordion, ActionIcon, Anchor, Avatar, Box, Button, Card, Checkbox, Collapse, Grid, Group, Loader, Modal, Switch, Table, Text, Tooltip } from '@mantine/core';
 import { FileUploader } from './components/FileUploader/FileUploader';
+import { Links } from './components/Links/Links';
 import '@mantine/dropzone/styles.css';
 import { IconArchive, IconBrandAdobe, IconCheck, IconCircle, IconDownload, IconExternalLink, IconEye, IconFileTypePdf, IconPlus, IconRefresh, IconSquare, IconSquareCheck, IconTrash, IconUser } from '@tabler/icons-react';
 import { useFormStore } from '../../../../stores/formStore';
@@ -262,6 +263,8 @@ export function Paperwork() {
             <Text className='text-xs'>Other files, such as the programme outline, provider risk assessment, risk waivers, child safe policy etc, should be uploaded here.</Text>
             <FileUploader inputName="attachments" desc="or Drag files. Maximum 10 files. Each file should not exceed 10mb." maxFiles={10} maxSize={10} />
           </div>
+
+          <Links />
 
         </Card.Section>
       </Card>

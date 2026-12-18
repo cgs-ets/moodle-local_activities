@@ -70,6 +70,7 @@ class Activity {
         'recurrence' => '',
         'ext_attendees' => 0,
         'ext_attendees_processed' => 0,
+        'linksjson' => '',
     ];
 
 
@@ -101,6 +102,8 @@ class Activity {
         }
 
         $data = clone($this->data);
+        // Links are staff only. This export is served by the public endpoints.
+        unset($data->linksjson);
         $other = $this->get_other_values_minimal();
         $merged = (object) array_merge((array) $data, (array) $other);
         if ($merged->statushelper->isapproved) {

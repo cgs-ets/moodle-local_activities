@@ -5,6 +5,11 @@ import { getConfig } from '../utils';
 import { FileData, Recurrence, User } from '../types/types';
 
 
+export type ActivityLink = {
+  url: string;
+  title: string;
+};
+
 export type Form = {
   id?: number,
   idnumber?: string,
@@ -41,6 +46,8 @@ export type Form = {
   existingriskassessment: FileData[];
   attachments: string;
   existingattachments: FileData[];
+  links: ActivityLink[];
+  linksjson: string;
 
   studentlist: any[];
   studentlistjson: string;
@@ -121,6 +128,8 @@ const defaults: Form = {
   existingriskassessment: [],
   attachments: '',
   existingattachments: [],
+  links: [],
+  linksjson: '',
 
   studentlist: [],
   studentlistjson: '',

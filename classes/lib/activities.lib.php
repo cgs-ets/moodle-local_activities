@@ -272,6 +272,7 @@ class activities_lib {
             if ($wasExt && !$nowExt) {
                 $activity->set('ext_attendees_processed', 0);
             }
+            $activity->set('linksjson', static::clean_links($data->linksjson ?? ''));
             $activity->set('location', $data->location);
             $activity->set('timestart', intval($data->timestart / 60) * 60); // Remove seconds.
             $activity->set('timeend', $timeend); // Remove seconds.
@@ -3250,6 +3251,44 @@ class activities_lib {
     }
    
 
+    /**
+     * Validate the links submitted with the activity form. POST args are not cleaned
+     * by the router, so anything that is not a plain http(s) link is dropped here.
+     *
+     * @param string $json JSON array of {url, title}
+     * @return string cleaned JSON array
+     */
+    private static function clean_links($json) {
+        $links = is_string($json) ? json_decode($json) : null;
+        if (!is_array($links)) {
+            return '[]';
+        }
+        $clean = [];
+        foreach ($links as $link) {
+            if (!is_object($link) || !isset($link->url) || !is_string($link->url)) {
+                continue;
+            }
+            $url = trim($link->url);
+            if (!preg_match('#^https?://#i', $url) || strlen($url) > 2000) {
+                continue;
+            }
+            $url = clean_param($url, PARAM_URL);
+            if (empty($url)) {
+                continue;
+            }
+            $title = isset($link->title) && is_string($link->title) ? clean_param(trim($link->title), PARAM_TEXT) : '';
+            $clean[] = [
+                'url' => $url,
+                'title' => \core_text::substr($title, 0, 255),
+            ];
+            if (count($clean) >= 50) {
+                break;
+            }
+        }
+        return json_encode($clean);
+    }
+
+
     public static function duplicate_activity($activityid, $options) {
         global $DB;
 
@@ -3260,6 +3299,10 @@ class activities_lib {
         $data->staffincharge = [$data->staffincharge];
         $data->riskassessment = '';
         $data->attachments = '';
+        if (empty($options['attachments'])) {
+            // Links follow the attachments option.
+            $data->linksjson = '';
+        }
         $data->planningstaff = json_decode($data->planningstaffjson);
         $data->accompanyingstaff = json_decode($data->accompanyingstaffjson);
         $data->studentlist = [];
